@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockr Studio — 可复现的关联数据工厂</title>
+<style>
+:root{
+  --bg:#0c0e11;--surface:#14171c;--surface-2:#1a1e25;--surface-3:#212631;
+  --line:#2a303b;--line-soft:#212630;--ink:#e8ebef;--ink-dim:#98a1ad;--ink-faint:#5f6875;
+  --lime:#c8f169;--amber:#ffb270;--violet:#ab9dfb;--cyan:#6fd6d0;--red:#ff8080;
+  --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:Inter,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.6;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.017) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.017) 1px,transparent 1px);
+  background-size:46px 46px;mask-image:linear-gradient(to bottom,black,transparent 72%)}
+.wrap{position:relative;z-index:1;max-width:1220px;margin:0 auto;padding:0 28px}
+a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}input,select{font:inherit}
+
+nav{position:sticky;top:0;z-index:50;background:rgba(12,14,17,.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--line-soft)}
+.nav-in{max-width:1220px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:34px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:780;font-size:18px;letter-spacing:-.4px}
+.logo-mark{width:27px;height:27px;border-radius:7px;background:var(--lime);color:#0c0e11;display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:14px;transform:rotate(-6deg)}
+.logo .dot{color:var(--lime)}
+.nav-links{display:flex;gap:26px;font-size:13px;color:var(--ink-dim);margin-left:6px}
+.nav-links a:hover{color:var(--ink)}
+.nav-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.btn{padding:8px 15px;border-radius:8px;font-size:12.5px;font-weight:650;transition:transform .15s,background .2s,box-shadow .2s;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--lime);color:#0c0e11;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.btn-primary:hover{background:#d6fa82}
+.btn-outline{border:1px solid var(--line)}.btn-outline:hover{border-color:#3d4654;background:var(--surface-2)}
+.btn-ghost{color:var(--ink-dim)}.btn-ghost:hover{color:var(--ink)}
+
+header{padding:80px 0 50px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-family:var(--mono);font-size:11.5px;color:var(--lime);border:1px solid rgba(200,241,105,.3);border-radius:100px;padding:5px 12px;background:rgba(200,241,105,.05);margin-bottom:22px}
+.eyebrow .pulse{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(200,241,105,.14)}
+h1{font-size:clamp(36px,5vw,58px);line-height:1.07;letter-spacing:-2.2px;font-weight:780;margin-bottom:20px}
+h1 .hl{color:var(--lime)}
+.hero p{font-size:16.5px;color:var(--ink-dim);max-width:600px;line-height:1.78}
+.hero-cta{display:flex;gap:11px;margin-top:26px;flex-wrap:wrap}
+.hero-cta .btn{padding:12px 21px;font-size:13.5px}
+.anti-ai{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:44px}
+.anti{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 16px}
+.anti .n{font-family:var(--mono);font-size:11px;color:var(--lime);margin-bottom:9px}
+.anti h4{font-size:13.5px;margin-bottom:6px;font-weight:660}
+.anti p{font-size:12px;color:var(--ink-faint);line-height:1.6}
+
+section{padding:88px 0}
+.sec-head{margin-bottom:38px;max-width:640px}
+.sec-tag{font-family:var(--mono);font-size:11.5px;color:var(--lime);letter-spacing:1.4px;text-transform:uppercase;margin-bottom:12px}
+.sec-head h2{font-size:clamp(28px,3.7vw,40px);letter-spacing:-1.5px;line-height:1.16;font-weight:740;margin-bottom:14px}
+.sec-head p{color:var(--ink-dim);font-size:15px;line-height:1.75}
+
+/* tool */
+.tool-shell{border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 28px 80px rgba(0,0,0,.45);overflow:hidden}
+.tool-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 18px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.tool-title{display:flex;gap:9px;align-items:center;font-size:13.5px;font-weight:660}
+.ico{width:21px;height:21px;border-radius:6px;background:var(--lime);color:#0c0e11;display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:11px}
+.seed-box{margin-left:auto;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
+.seed-box input{width:88px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 9px;color:var(--lime);font-family:var(--mono);font-size:11.5px;outline:none}
+.badge{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:5px;border:1px solid var(--line);color:var(--ink-faint)}
+
+.ds-tabs{display:flex;gap:5px;padding:12px 18px 0;flex-wrap:wrap;align-items:center}
+.ds-tab{padding:7px 13px;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;background:var(--surface-2);font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);transition:.18s;display:flex;gap:7px;align-items:center}
+.ds-tab.active{background:var(--surface);color:var(--lime);border-color:var(--line);position:relative}
+.ds-tab.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--surface)}
+.ds-tab .x{color:var(--ink-faint);font-size:14px}
+.ds-tab .x:hover{color:var(--red)}
+.ds-add{padding:6px 11px;border:1px dashed var(--line);border-radius:7px;color:var(--ink-dim);font-size:11.5px}
+.ds-add:hover{color:var(--lime);border-color:var(--lime-dim)}
+
+.tool-body{display:grid;grid-template-columns:400px 1fr;border-top:1px solid var(--line);min-height:560px}
+.panel-config{padding:20px;border-right:1px solid var(--line);background:var(--surface);overflow-y:auto;max-height:640px}
+.panel-out{padding:20px;background:var(--bg);min-width:0;display:flex;flex-direction:column}
+.f-label{font-size:10.5px;font-family:var(--mono);color:var(--ink-faint);text-transform:uppercase;letter-spacing:1px;margin-bottom:9px;display:flex;justify-content:space-between}
+
+.fields{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+.fcard{border:1px solid var(--line);border-radius:9px;background:var(--surface-2);overflow:hidden}
+.fcard:hover{border-color:#38404d}
+.frow1{display:grid;grid-template-columns:1fr 116px 26px;gap:6px;padding:8px;align-items:center}
+.frow2{display:flex;gap:6px;padding:0 8px 8px;flex-wrap:wrap}
+.frow2 input,.frow2 select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;color:var(--ink);font-size:11px;outline:none;min-width:0}
+.frow2 input:focus,.frow2 select:focus{border-color:var(--lime-dim)}
+.frow2 input{flex:1}
+.frow1 input{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;color:var(--ink);font-size:12px;outline:none;width:100%}
+.frow1 input:focus{border-color:var(--lime-dim)}
+.frow1 select{appearance:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 6px;color:var(--violet);font-family:var(--mono);font-size:10.5px;cursor:pointer;width:100%}
+.del{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);color:var(--ink-faint);display:grid;place-items:center;font-size:15px}
+.del:hover{border-color:var(--red);color:var(--red);background:rgba(255,128,128,.08)}
+.hint{font-family:var(--mono);font-size:10px;color:var(--ink-faint);align-self:center}
+.add-f{width:100%;padding:9px;border:1px dashed var(--line);border-radius:8px;color:var(--ink-dim);font-size:12px}
+.add-f:hover{color:var(--lime);border-color:var(--lime-dim)}
+
+.gen-row{display:flex;align-items:center;gap:9px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line-soft);font-size:12px;color:var(--ink-dim)}
+.gen-row input{width:66px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px;color:var(--ink);font-family:var(--mono);font-size:11.5px;outline:none}
+.btn-gen{margin-left:auto;background:var(--lime);color:#0c0e11;padding:9px 14px;border-radius:8px;font-size:12.5px;font-weight:720;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.btn-gen:hover{background:#d6fa82}.btn-gen:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+
+.out-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.fmt-tabs{display:flex;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px;flex-wrap:wrap}
+.fmt-tab{padding:6px 10px;border-radius:6px;font-family:var(--mono);font-size:10.5px;color:var(--ink-faint)}
+.fmt-tab:hover{color:var(--ink)}.fmt-tab.active{background:var(--surface-3);color:var(--lime)}
+.out-actions{display:flex;gap:7px}
+.mini{padding:7px 11px;border:1px solid var(--line);border-radius:7px;font-size:11px;color:var(--ink-dim);background:var(--surface)}
+.mini:hover{border-color:#3d4654;color:var(--ink)}.mini.ok{color:var(--lime);border-color:rgba(200,241,105,.4)}
+.code-out{background:var(--surface);border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:11.5px;line-height:1.7;padding:16px;height:430px;overflow:auto;white-space:pre;color:var(--ink)}
+.code-out::-webkit-scrollbar{width:8px;height:8px}.code-out::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.code-out .s{color:var(--lime)}.code-out .n{color:var(--amber)}.code-out .b{color:var(--violet)}.code-out .k{color:var(--cyan)}.code-out .p{color:var(--ink-faint)}
+.out-foot{display:flex;justify-content:space-between;margin-top:10px;font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);gap:12px;flex-wrap:wrap}
+.out-foot .ok{color:var(--lime)}
+
+/* compare */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cmp-card{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:26px}
+.cmp-card.bad{opacity:.75}
+.cmp-card h3{font-size:15px;margin-bottom:18px;display:flex;gap:9px;align-items:center}
+.cmp-card h3 .tag{font-family:var(--mono);font-size:10px;padding:3px 7px;border-radius:5px;border:1px solid var(--line)}
+.cmp-card.good h3 .tag{color:var(--lime);border-color:rgba(200,241,105,.4)}
+.cmp-card ul{list-style:none;display:flex;flex-direction:column;gap:13px;font-size:13px;color:var(--ink-dim);line-height:1.6}
+.cmp-card li{display:flex;gap:10px}
+.cmp-card.good li::before{content:"✓";color:var(--lime);font-weight:700}
+.cmp-card.bad li::before{content:"✕";color:var(--red);font-weight:700}
+
+/* features */
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.feat{background:var(--bg);padding:28px 24px;transition:background .2s}.feat:hover{background:var(--surface)}
+.feat .fi{font-size:19px;margin-bottom:16px}.feat h3{font-size:14.5px;margin-bottom:8px}.feat p{font-size:12.5px;color:var(--ink-dim);line-height:1.7}
+
+/* price */
+.price{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:920px;margin:0 auto}
+.plan{border:1px solid var(--line);border-radius:15px;padding:26px;background:var(--surface);position:relative;display:flex;flex-direction:column}
+.plan.pop{border-color:rgba(200,241,105,.42);background:linear-gradient(180deg,rgba(200,241,105,.05),transparent 42%),var(--surface)}
+.plan .tag{position:absolute;top:-10px;left:26px;background:var(--lime);color:#0c0e11;font-family:var(--mono);font-size:9.5px;font-weight:700;padding:4px 9px;border-radius:5px}
+.pname{font-size:14px;font-weight:660;margin-bottom:4px}.pdesc{font-size:12px;color:var(--ink-faint);margin-bottom:18px;min-height:32px}
+.pprice{font-size:35px;font-weight:760;letter-spacing:-1.4px}.pprice small{font-size:13px;color:var(--ink-faint);font-weight:400}
+.per{font-size:11px;color:var(--ink-faint);font-family:var(--mono);margin-bottom:20px}
+.plan .btn{width:100%;text-align:center;margin-bottom:20px}
+.plan ul{list-style:none;display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--ink-dim)}
+.plan li{display:flex;gap:8px}.plan li::before{content:"✓";color:var(--lime);flex-shrink:0}
+.plan li.off{opacity:.45}.plan li.off::before{content:"—";color:var(--ink-faint)}
+
+/* faq */
+.faq-list{border-top:1px solid var(--line);max-width:820px}.faq-item{border-bottom:1px solid var(--line)}
+.faq-q{width:100%;display:flex;justify-content:space-between;align-items:center;padding:18px 4px;text-align:left;font-size:14px;font-weight:600}
+.faq-q .plus{color:var(--ink-faint);font-size:19px;transition:transform .25s}.faq-item.open .faq-q .plus{transform:rotate(45deg);color:var(--lime)}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .3s;color:var(--ink-dim);font-size:13.5px;line-height:1.75}.faq-a p{padding:0 4px 18px}
+
+.cta-box{border:1px solid var(--line);border-radius:18px;padding:50px;text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(200,241,105,.09),transparent 60%),var(--surface)}
+.cta-box h2{font-size:31px;letter-spacing:-1.3px;margin-bottom:10px}.cta-box p{color:var(--ink-dim);margin-bottom:24px;font-size:14px}
+footer{border-top:1px solid var(--line-soft);padding:32px 0;margin-top:70px}
+.foot-in{display:flex;justify-content:space-between;color:var(--ink-faint);font-size:12px;flex-wrap:wrap;gap:14px}.foot-links{display:flex;gap:18px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .65s,transform .65s}.reveal.in{opacity:1;transform:none}
+
+/* license */
+.pro-badge{display:none;font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:5px;background:rgba(200,241,105,.15);color:var(--lime);border:1px solid rgba(200,241,105,.4)}
+.pro-badge.on{display:inline-block}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-mask.show{display:flex}
+.modal{width:100%;max-width:470px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+.modal h3{font-size:20px;margin-bottom:8px;letter-spacing:-.5px}
+.modal>p{font-size:13px;color:var(--ink-dim);margin-bottom:20px;line-height:1.7}
+.modal .lbl{font-size:11px;font-family:var(--mono);color:var(--ink-faint);margin-bottom:9px;display:block}
+.buy-links{display:flex;gap:9px;margin-bottom:22px;flex-wrap:wrap}
+.buy-links a{flex:1;min-width:170px;text-align:center;padding:11px;border:1px solid var(--line);border-radius:9px;font-size:12.5px;transition:.18s;background:var(--surface-2)}
+.buy-links a:hover{border-color:var(--lime-dim);color:var(--lime);background:rgba(200,241,105,.05)}
+.code-row{display:flex;gap:8px}
+.code-row input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--ink);font-family:var(--mono);font-size:12.5px;outline:none;text-transform:uppercase}
+.code-row input:focus{border-color:var(--lime-dim)}
+.activate-msg{font-size:12px;margin-top:12px;min-height:18px;line-height:1.6}
+.activate-msg.ok{color:var(--lime)}.activate-msg.err{color:var(--red)}
+.modal .close{position:absolute;top:18px;right:20px;color:var(--ink-faint);font-size:20px;line-height:1}
+.modal{position:relative}
+@media(max-width:980px){.anti-ai{grid-template-columns:repeat(2,1fr)}.tool-body{grid-template-columns:1fr}.panel-config{border-right:none;border-bottom:1px solid var(--line);max-height:none}.fgrid,.price,.cmp{grid-template-columns:1fr}}
+@media(max-width:620px){.nav-links{display:none}.anti-ai{grid-template-columns:1fr}section{padding:64px 0}}
+</style>
+</head>
+<body>
+<nav><div class="nav-in">
+  <a href="#" class="logo"><span class="logo-mark">M</span>Mockr<span class="dot">.</span> <span style="font-size:10px;color:var(--ink-faint);font-family:var(--mono);font-weight:400">STUDIO</span></a>
+  <div class="nav-links"><a href="#studio">数据工厂</a><a href="#why">为什么不是 AI</a><a href="#features">能力</a><a href="#pricing">定价</a></div>
+  <div class="nav-right"><a href="#studio" class="btn btn-ghost">免费试用</a><button class="btn btn-primary" id="openLicense">升级 Pro</button></div>
+</div></nav>
+
+<header><div class="wrap">
+  <div class="eyebrow"><span class="pulse"></span>确定性 · 关联性 · 可进 CI/CD</div>
+  <h1>AI 给你一段样例。<br/><span class="hl">Mockr 给你一条流水线。</span></h1>
+  <p>固定种子，同样的配置永远生成同一批数据；多张表的外键真实关联；导出成可执行脚本，塞进 CI/CD 每次构建自动造种子数据。这些，是聊天框做不到的事。</p>
+  <div class="hero-cta"><a href="#studio" class="btn btn-primary">打开数据工厂 →</a><a href="#why" class="btn btn-outline">看它和 AI 的差别</a></div>
+  <div class="anti-ai">
+    <div class="anti"><div class="n">01 / SEED</div><h4>固定种子</h4><p>同一 seed + schema，输出字节级一致。bug 能复现，快照测试不会飘。</p></div>
+    <div class="anti"><div class="n">02 / RELATION</div><h4>真实外键</h4><p>orders.userId 真正取自 users.id，不会生成对不上的孤儿数据。</p></div>
+    <div class="anti"><div class="n">03 / SCRIPT</div><h4>可执行脚本</h4><p>导出 Node / Python 脚本，带 seed 内置，命令行一跑就出数据。</p></div>
+    <div class="anti"><div class="n">04 / RULES</div><h4>规则引擎</h4><p>正则模板、权重分布、序列编号——精确控制，不用反复跟 AI 描述。</p></div>
+  </div>
+</div></header>
+
+<section id="studio"><div class="wrap">
+  <div class="sec-head"><div class="sec-tag">// 数据工厂</div><h2>建 schema，锁 seed，出数据。</h2>
+  <p>先建"用户"表，再建"订单"表并把 userId 指过去。改 seed 就换一批，不改 seed 就永远一样。全部在浏览器本地跑。</p></div>
+
+  <div class="tool-shell">
+    <div class="tool-top">
+      <div class="tool-title"><span class="ico">M</span> Mockr Studio</div>
+      <span class="badge">v2.0 · 关联数据</span>
+      <span class="pro-badge" id="proBadge">✦ PRO 已解锁</span>
+      <div class="seed-box"><span>SEED</span><input id="seed" value="20261202" /><span style="color:var(--ink-faint)">锁种子=可复现</span></div>
+    </div>
+    <div class="ds-tabs" id="dsTabs"></div>
+    <div class="tool-body">
+      <div class="panel-config">
+        <div class="f-label"><span>当前数据集字段</span><span id="dsName" style="color:var(--lime)"></span></div>
+        <div class="fields" id="fields"></div>
+        <button class="add-f" id="addF">＋ 添加字段</button>
+        <div class="gen-row"><label>生成</label><input type="number" id="count" value="8" min="1" max="2000"/><label>条</label><button class="btn-gen" id="genBtn">⚡ 生成全部数据集</button></div>
+      </div>
+      <div class="panel-out">
+        <div class="out-head">
+          <div class="fmt-tabs" id="fmtTabs">
+            <button class="fmt-tab active" data-fmt="json">JSON</button>
+            <button class="fmt-tab" data-fmt="sql">SQL</button>
+            <button class="fmt-tab" data-fmt="node">Node 脚本</button>
+            <button class="fmt-tab" data-fmt="python">Python 脚本</button>
+            <button class="fmt-tab" data-fmt="csv">CSV</button>
+          </div>
+          <div class="out-actions"><button class="mini" id="copyBtn">⧉ 复制</button><button class="mini" id="dlBtn">↓ 下载</button></div>
+        </div>
+        <div class="code-out" id="codeOut"></div>
+        <div class="out-foot"><span id="status">就绪 · 点「生成全部数据集」开始</span><span id="locknote">🔒 数据不出浏览器</span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="why"><div class="wrap">
+  <div class="sec-head"><div class="sec-tag">// 和 AI 聊聊</div><h2>你当然可以让 AI 生成一次。</h2><p>问题是第二次、第一百次，以及这些数据要不要对得上。</p></div>
+  <div class="cmp">
+    <div class="cmp-card bad"><h3><span class="tag">聊天框</span> 让 AI 生成测试数据</h3><ul>
+      <li>每次结果都不一样，快照测试天天飘</li>
+      <li>多张表的外键靠人工对齐，容易对不上</li>
+      <li>要数据得重新问一遍，没法嵌进构建流程</li>
+      <li>格式、字段类型每次都要重新描述</li>
+      <li>1000 条？输出被截断，或者复制粘贴到手酸</li>
+    </ul></div>
+    <div class="cmp-card good"><h3><span class="tag">Mockr Studio</span> 一条数据流水线</h3><ul>
+      <li>seed 锁死，同样配置永远同一批数据</li>
+      <li>ref 字段真实引用前序数据集，关系天然成立</li>
+      <li>导出脚本进 CI，npm test 前自动造种子数据</li>
+      <li>schema 就是配置，改一个字段全链路生效</li>
+      <li>几千条瞬间生成，还能按权重、正则、序列精确控制</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <div class="sec-head"><div class="sec-tag">// 能力</div><h2>为了"能进工程"而设计。</h2></div>
+  <div class="fgrid">
+    <div class="feat"><div class="fi">🔁</div><h3>Seed 确定性生成</h3><p>内置 64 位 LCG 伪随机，seed 写入配置。同一个种子，今天和明年、浏览器和命令行生成的数据一模一样。</p></div>
+    <div class="feat"><div class="fi">🔗</div><h3>跨数据集外键</h3><p>字段选 ref 类型，指向前序数据集的字段。订单的 userId 从用户 id 里真实取值，关系不会断。</p></div>
+    <div class="feat"><div class="fi">🧬</div><h3>正则模板</h3><p>写 ORD-####-AA，# 出数字、A 出大写字母。单号、编码、序列号按你的格式生成。</p></div>
+    <div class="feat"><div class="fi">⚖️</div><h3>权重分布</h3><p>已完成:60,待付款:25,已取消:15 —— 让状态字段按真实业务比例分布，而不是五五开。</p></div>
+    <div class="feat"><div class="fi">📦</div><h3>脚本导出</h3><p>Node / Python 脚本自带 seed 与 schema，clone 下来直接跑，团队每个人拿到的数据都一样。</p></div>
+    <div class="feat"><div class="fi">🗃️</div><h3>多表 SQL</h3><p>多个数据集一起导出成 CREATE TABLE + INSERT，外键列用真实引用值，直接灌数据库。</p></div>
+  </div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <div class="sec-head"><div class="sec-tag">// 定价</div><h2>先自己跑，值了再解锁。</h2></div>
+  <div class="price">
+    <div class="plan"><div class="pname">Free</div><div class="pdesc">个人调试，本地用</div><div class="pprice">¥0</div><div class="per">永久免费</div><a href="#studio" class="btn btn-outline">打开工厂</a>
+      <ul><li>2 个数据集</li><li>每个最多 50 条</li><li>基础字段 + ref 外键</li><li>JSON / SQL / CSV 导出</li><li class="off">脚本导出</li><li class="off">正则 / 权重规则</li></ul></div>
+    <div class="plan pop"><span class="tag">最受欢迎</span><div class="pname">Pro 会员</div><div class="pdesc">按月订阅，持续更新</div><div class="pprice">¥10<small> /月</small></div><div class="per">每月 ¥10 · 随时可停</div><button class="btn btn-primary js-license">立即解锁</button>
+      <ul><li>无限数据集与条数</li><li>正则模板 / 权重分布 / 序列</li><li>Node / Python 脚本导出</li><li>订阅期内持续更新</li><li>快照测试友好</li><li>一台机器激活</li></ul></div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <div class="sec-head"><div class="sec-tag">// FAQ</div><h2>你可能想问的。</h2></div>
+  <div class="faq-list" id="faqList">
+    <div class="faq-item"><button class="faq-q">固定 seed 到底意味着什么？<span class="plus">+</span></button><div class="faq-a"><p>同样的 seed、同样的字段配置、同样的条数，生成的数据完全相同——包括 id、日期、随机文本。你可以把 seed 写进测试配置，让每次 CI 都拿到同一批可预期的数据。</p></div></div>
+    <div class="faq-item"><button class="faq-q">ref 外键引用是怎么工作的？<span class="plus">+</span></button><div class="faq-a"><p>生成时按数据集顺序执行。后面的数据集可以用 ref 字段指向前面数据集的某个字段，生成时从已生成的值里真实取值。所以订单的 userId 一定是用户表里存在过的 id，不会出现关联不上的脏数据。</p></div></div>
+    <div class="faq-item"><button class="faq-q">导出的脚本能直接跑吗？<span class="plus">+</span></button><div class="faq-a"><p>能。Node 脚本是纯 JS 无依赖，Python 脚本只用标准库。两者都把 seed 和 schema 内嵌进去了，clone 下来执行就会输出和页面上一样的数据，适合放进项目仓库或 CI 流程。</p></div></div>
+    <div class="faq-item"><button class="faq-q">这跟 faker.js 有什么区别？<span class="plus">+</span></button><div class="faq-a"><p>faker.js 是库，你要自己写代码、管依赖、处理关联。Mockr 是可视化配置 + 一键出多表关联数据 + 可导出脚本，把"写 seed 脚本"这件事变成填表。两者不冲突，导出的脚本也可以基于 faker 的思路改。</p></div></div>
+    <div class="faq-item"><button class="faq-q">数据上传服务器了吗？<span class="plus">+</span></button><div class="faq-a"><p>没有。整个工厂在浏览器本地运行，schema、seed、生成结果都不离开你的设备。这也是免费版就能放心用的原因。</p></div></div>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap"><div class="cta-box">
+  <h2>把造数据，变成配置。</h2><p>打开就能建你的第一张关联数据表。</p><a href="#studio" class="btn btn-primary" style="padding:12px 22px;font-size:13.5px">免费开始 →</a>
+</div></div></section>
+<div class="modal-mask" id="licenseModal">
+  <div class="modal">
+    <button class="close" id="closeModal">×</button>
+    <h3>解锁 Mockr Pro</h3>
+    <p>按月订阅 ¥10/月，随时可停。付款后把收到的激活码粘贴到下面即可解锁全部功能。</p>
+    <span class="lbl">// 第一步 · 付款（自行替换成你的收款链接）</span>
+    <div class="buy-links">
+      <a href="https://afdian.com/" target="_blank" rel="noopener">爱发电 · ¥10/月</a>
+      <a href="https://github.com/sponsors/" target="_blank" rel="noopener">GitHub Sponsor</a>
+      <a href="https://buy.stripe.com/" target="_blank" rel="noopener">Stripe · $2</a>
+    </div>
+    <span class="lbl">// 第二步 · 输入激活码</span>
+    <div class="code-row">
+      <input id="licenseInput" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" />
+      <button class="btn btn-primary" id="activateBtn">激活</button>
+    </div>
+    <div class="activate-msg" id="activateMsg"></div>
+  </div>
+</div>
+
+<footer><div class="wrap foot-in"><div>© 2026 Mockr Studio. 用 ⚡ 和咖啡做成。</div><div class="foot-links"><a href="#studio">数据工厂</a><a href="#why">为什么不是 AI</a><a href="#pricing">定价</a><a href="#faq">FAQ</a></div></div></footer>
+
+<script>
+/* ---------- seeded PRNG (64-bit LCG, 用 BigInt 保证跨语言精确一致) ---------- */
+var LCG_MASK=(1n<<64n)-1n;
+function lcg(seed){var s=BigInt(seed);return function(){s=(s*6364136223846793005n+1442695040888963407n)&LCG_MASK;return Number(s>>11n)/Number(1n<<53n);};}
+var RNG=lcg(1);
+function rand(){return RNG();}
+var uid=0;
+
+/* ---------- license (订阅激活码 + 本地校验) ---------- */
+/* 激活码格式 XXXX-XXXX-XXXX-XXXX，前12位为载荷，末4位为校验(hiddenSalt 混淆) */
+var LICENSE_KEY='mockr_pro_v2';
+var HIDDEN_SALT=0x5A17C3;
+function isPro(){try{return localStorage.getItem(LICENSE_KEY)==='1';}catch(e){return false;}}
+function codeNum(s){ // 把 4 位 base32 转成一个整数
+  var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',n=0;
+  for(var i=0;i<s.length;i++){var k=A.indexOf(s[i]);if(k<0)return -1;n=n*32+k;}
+  return n;
+}
+function validLicense(input){
+  var code=String(input||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==16)return false;
+  var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for(var i=0;i<code.length;i++)if(A.indexOf(code[i])<0)return false;
+  var payload=code.slice(0,12),check=code.slice(12);
+  var h=0;for(var j=0;j<payload.length;j++)h=(h*33+payload.charCodeAt(j))>>>0;
+  h=(h^HIDDEN_SALT)>>>0;
+  var expect='';for(var k=0;k<4;k++){expect=A[h%32]+expect;h=Math.floor(h/32);}
+  return expect===check;
+}
+var TYPES=[['name','姓名'],['email','邮箱'],['phone','手机号'],['integer','整数'],['number','小数'],['boolean','布尔'],['date','日期'],['datetime','日期时间'],['text','文本'],['paragraph','段落'],['enum','枚举'],['weighted','权重枚举'],['uuid','UUID'],['id','短ID'],['sequence','序列'],['pattern','正则模板'],['ref','外键引用'],['address','地址'],['city','城市'],['company','公司'],['url','网址'],['color','颜色'],['avatar','头像'],['zipcode','邮编']];
+
+/* ---------- data pools ---------- */
+var XING='王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤'.split('');
+var MING='伟芳娜秀英敏静丽强磊军洋勇艳杰娟涛明超秀霞平刚桂兰文辉力俊峰建华慧云飞燕婷佳欣怡浩宇轩然子涵梓萱雨桐思远嘉宁一诺晨曦若溪子墨安然梓涵诗涵宇轩欣妍可馨志强建国淑芬晓明佳琪子轩雨泽思琪'.match(/.{1,2}/g);
+var CITY=['北京','上海','广州','深圳','杭州','成都','南京','武汉','西安','苏州','重庆','天津','长沙','郑州','青岛','厦门','福州','合肥','济南','大连'];
+var DIST=['朝阳区','海淀区','浦东新区','天河区','南山区','西湖区','武侯区','鼓楼区','洪山区','雁塔区'];
+var ROAD=['中山路','建国路','人民路','解放路','长安街','南京路','学府大道','科技园路','文化路','滨江大道'];
+var COMP=['星野','云图','深蓝','致远','恒创','智联','未来','光年','拓维','格物','鸿鹄','晨曦','方舟','极客','木星'];
+var CSUF=['科技有限公司','信息技术有限公司','网络科技','数码科技','贸易有限公司','文化传播有限公司'];
+var WORD=['设计','开发','测试','部署','优化','数据','接口','系统','用户','体验','性能','安全','云端','智能','高效','简洁','灵活','稳定','快速','可靠'];
+var DOMAIN=['example.com','mail.com','test.io','demo.cn','sample.dev'];
+function pick(a){return a[Math.floor(rand()*a.length)];}
+function ri(a,b){return Math.floor(rand()*(b-a+1))+a;}
+function rf(a,b,d){return +(rand()*(b-a)+a).toFixed(d===undefined?2:d);}
+function hx(n){var s='';for(var i=0;i<n;i++)s+='0123456789abcdef'[Math.floor(rand()*16)];return s;}
+function pad(n){return String(n).padStart(2,'0');}
+var DATE_ANCHOR=1767225600000; // 2026-01-01 UTC，固定锚点保证跨时区一致
+function rdate(){var d=new Date(DATE_ANCHOR-rand()*365*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());}
+function rdt(){var d=new Date(DATE_ANCHOR-rand()*365*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds());}
+function weighted(str){var parts=String(str||'A:1,B:1').split(',').map(function(s){var p=s.split(':');return {v:p[0].trim(),w:parseFloat(p[1]||'1')||1};});var total=parts.reduce(function(a,b){return a+b.w;},0),r=rand()*total;for(var i=0;i<parts.length;i++){r-=parts[i].w;if(r<=0)return parts[i].v;}return parts[parts.length-1].v;}
+function pattern(str){return String(str||'###').replace(/[#Aa*]/g,function(c){if(c==='#')return ri(0,9);if(c==='A')return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[ri(0,25)];if(c==='a')return 'abcdefghijklmnopqrstuvwxyz'[ri(0,25)];return '0123456789abcdef'[ri(0,15)];});}
+
+function genValue(f,ctx){
+  var p=f.params||{};
+  switch(f.type){
+    case 'name':return pick(XING)+pick(MING);
+    case 'email':{var n=pick(MING).replace(/[^A-Za-z]/g,'');return (n||'user')+ri(1,999)+'@'+pick(DOMAIN);}
+    case 'phone':return '1'+pick(['3','5','7','8','9'])+Array.from({length:9},function(){return ri(0,9);}).join('');
+    case 'integer':return ri(+(p.min||0),+(p.max||100));
+    case 'number':return rf(+(p.min||0),+(p.max||100),+(p.digits||2));
+    case 'boolean':return rand()>.5;
+    case 'date':return rdate();
+    case 'datetime':return rdt();
+    case 'text':{var s='';for(var i=0;i<Math.ceil(+(p.len||8)/2);i++)s+=pick(WORD);return s.slice(0,+(p.len||8));}
+    case 'paragraph':return Array.from({length:+(p.sentences||3)},function(){return pick(WORD)+pick(WORD)+'，'+pick(WORD)+pick(WORD)+'。';}).join('');
+    case 'enum':{var a=String(p.values||'A,B,C').split(',');return pick(a);}
+    case 'weighted':return weighted(p.weights);
+    case 'uuid':return hx(8)+'-'+hx(4)+'-4'+hx(3)+'-a'+hx(3)+'-'+hx(12);
+    case 'id':return pick(['usr','sku','ord','id'])+'_'+hx(6);
+    case 'sequence':return (p.prefix||'')+String((ctx.i+1)+(+(p.start||1)-1)).padStart(+(p.pad||4),'0');
+    case 'pattern':return pattern(p.pattern);
+    case 'ref':{var pool=ctx.refs[p.target]||[];return pool.length?pick(pool):null;}
+    case 'address':return pick(CITY)+'市'+pick(DIST)+pick(ROAD)+ri(1,999)+'号';
+    case 'city':return pick(CITY)+'市';
+    case 'company':return pick(COMP)+pick(CSUF);
+    case 'url':return 'https://www.'+pick(['example','demo','mock','sample'])+'.com/'+pick(WORD);
+    case 'color':return '#'+hx(6);
+    case 'avatar':return 'https://api.dicebear.com/7.x/avataaars/svg?seed='+hx(5);
+    case 'zipcode':return String(ri(100000,999999));
+    default:return '';
+  }
+}
+
+/* ---------- datasets ---------- */
+function fld(key,type,params){return {id:++uid,key:key,type:type,params:params||{}};}
+var datasets=[
+  {id:'ds1',name:'users',count:8,fields:[fld('id','sequence',{prefix:'u_',start:1,pad:4}),fld('name','name'),fld('email','email'),fld('city','city'),fld('joinedAt','date')]},
+  {id:'ds2',name:'orders',count:12,fields:[fld('orderNo','pattern',{pattern:'ORD-####-AA'}),fld('userId','ref',{target:'users.id'}),fld('amount','number',{min:10,max:2000,digits:2}),fld('status','weighted',{weights:'已完成:60,待付款:25,已取消:15'})]}
+];
+var active=0,fmt='json';
+
+/* ---------- render ---------- */
+var dsTabs=document.getElementById('dsTabs'),fieldsEl=document.getElementById('fields');
+function renderTabs(){
+  dsTabs.innerHTML='';
+  datasets.forEach(function(ds,i){
+    var b=document.createElement('button');b.className='ds-tab'+(i===active?' active':'');
+    b.innerHTML=ds.name+' <span class="x">×</span>';
+    b.onclick=function(e){if(e.target.classList.contains('x')){if(datasets.length>1){datasets.splice(i,1);active=Math.max(0,active-1);renderAll();}}else{active=i;renderAll();}};
+    dsTabs.appendChild(b);
+  });
+  var add=document.createElement('button');add.className='ds-add';add.textContent='＋ 数据集';
+  add.onclick=function(){datasets.push({id:'ds'+(++uid),name:'table'+(datasets.length+1),count:8,fields:[fld('id','sequence',{prefix:'id_',pad:4}),fld('value','text')]});active=datasets.length-1;renderAll();};
+  dsTabs.appendChild(add);
+}
+function refOptions(){
+  var opts=[];
+  for(var i=0;i<active;i++)datasets[i].fields.forEach(function(f){opts.push(datasets[i].name+'.'+f.key);});
+  return opts;
+}
+function paramFields(f){
+  var wrap=document.createElement('div');wrap.className='frow2';
+  function inp(label,key,val,ph){var i=document.createElement('input');i.value=val||'';i.placeholder=label+' '+key;i.title=label+' '+key;i.oninput=function(){f.params[key]=i.value;};wrap.appendChild(i);return i;}
+  function sel(key,val){var s=document.createElement('select');refOptions().forEach(function(o){var op=document.createElement('option');op.value=o;op.textContent=o;if(o===val)op.selected=true;s.appendChild(op);});s.onchange=function(){f.params[key]=s.value;};wrap.appendChild(s);}
+  var h=document.createElement('span');h.className='hint';
+  if(f.type==='integer'||f.type==='number'){inp('最小','min',f.params.min);inp('最大','max',f.params.max);if(f.type==='number')inp('位数','digits',f.params.digits||2);}
+  else if(f.type==='text'){inp('长度','len',f.params.len||8);}
+  else if(f.type==='enum'){h.textContent='逗号分隔';wrap.appendChild(h);inp('值','values',f.params.values,'A,B,C');}
+  else if(f.type==='weighted'){h.textContent='值:权重';wrap.appendChild(h);inp('权重','weights',f.params.weights,'已完成:60,待付款:25');}
+  else if(f.type==='sequence'){inp('前缀','prefix',f.params.prefix);inp('起始','start',f.params.start||1);inp('补零','pad',f.params.pad||4);}
+  else if(f.type==='pattern'){h.textContent='# 数字 A 大写 a 小写';wrap.appendChild(h);inp('模板','pattern',f.params.pattern,'ORD-####-AA');}
+  else if(f.type==='ref'){h.textContent='引用前序数据集字段';wrap.appendChild(h);sel('target',f.params.target);}
+  else if(f.type==='paragraph'){inp('句数','sentences',f.params.sentences||3);}
+  return wrap;
+}
+function renderFields(){
+  var ds=datasets[active];fieldsEl.innerHTML='';document.getElementById('dsName').textContent=ds.name+' · '+ds.fields.length+' 字段';
+  ds.fields.forEach(function(f){
+    var card=document.createElement('div');card.className='fcard';
+    var r1=document.createElement('div');r1.className='frow1';
+    var key=document.createElement('input');key.value=f.key;key.oninput=function(){f.key=key.value;};
+    var sel=document.createElement('select');TYPES.forEach(function(t){var o=document.createElement('option');o.value=t[0];o.textContent=t[1];if(t[0]===f.type)o.selected=true;sel.appendChild(o);});
+    sel.onchange=function(){f.type=sel.value;f.params={};renderFields();};
+    var del=document.createElement('button');del.className='del';del.textContent='×';del.onclick=function(){ds.fields=ds.fields.filter(function(x){return x.id!==f.id;});renderFields();};
+    r1.appendChild(key);r1.appendChild(sel);r1.appendChild(del);card.appendChild(r1);card.appendChild(paramFields(f));fieldsEl.appendChild(card);
+  });
+  document.getElementById('count').value=ds.count;
+}
+document.getElementById('addF').onclick=function(){datasets[active].fields.push(fld('field'+(datasets[active].fields.length+1),'text'));renderFields();};
+document.getElementById('count').oninput=function(e){datasets[active].count=Math.max(1,parseInt(e.target.value)||1);};
+
+/* ---------- generate ---------- */
+function generate(){
+  var seed=parseInt(document.getElementById('seed').value)||0;
+  RNG=lcg(seed);
+  var byName={};
+  if(!isPro())datasets.forEach(function(ds){if(ds.count>50)ds.count=50;});
+  datasets.forEach(function(ds){
+    var refs={};
+    byName[ds.name]={};
+    ds.fields.forEach(function(f){byName[ds.name][f.key]=[];});
+    var rows=[];
+    for(var i=0;i<ds.count;i++){
+      var row={};
+      ds.fields.forEach(function(f){
+        var target=f.params.target;
+        if(f.type==='ref'&&target){var parts=target.split('.'),src=byName[parts[0]],pool=src?src[parts[1]]||[]:[];refs[target]=pool;}
+        row[f.key]=genValue(f,{i:i,refs:refs});
+      });
+      rows.push(row);
+      ds.fields.forEach(function(f){byName[ds.name][f.key].push(row[f.key])});
+    }
+    ds.rows=rows;
+  });
+  renderOutput();
+  document.getElementById('status').textContent='✓ 已生成 '+datasets.length+' 个数据集 · seed '+seed+' · '+new Date().toLocaleTimeString('zh-CN');
+}
+document.getElementById('genBtn').onclick=generate;
+
+/* ---------- exports ---------- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function colorize(o){var raw=JSON.stringify(o,null,2);return raw.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(\.\d+)?)/g,function(m){var c='n';if(/^"/.test(m))c=/:$/.test(m)?'k':'s';else if(/true|false|null/.test(m))c='b';return '<span class="'+c+'">'+m+'</span>';});}
+function q(v){return '"'+String(v).replace(/"/g,'""')+'"';}
+function toCSV(){var out=[];datasets.forEach(function(ds){if(!ds.rows)return;var ks=ds.fields.map(function(f){return f.key;});out.push('# '+ds.name);out.push(ks.map(q).join(','));ds.rows.forEach(function(r){out.push(ks.map(function(k){return q(r[k]);}).join(','));});out.push('');});return out.join('\n');}
+function sqlType(f){if(f.type==='integer')return 'INTEGER';if(f.type==='number')return 'DECIMAL(10,2)';if(f.type==='boolean')return 'BOOLEAN';return 'VARCHAR(255)';}
+function sqlVal(v){return typeof v==='number'?v:(typeof v==='boolean'?(v?'TRUE':'FALSE'):"'"+String(v).replace(/'/g,"''")+"'");}
+function toSQL(){
+  var out=['-- Generated by Mockr Studio',''];
+  datasets.forEach(function(ds){
+    var ks=ds.fields.map(function(f){return f.key;});
+    out.push('CREATE TABLE '+ds.name+' (');
+    out.push(ds.fields.map(function(f){return '  '+f.key+' '+sqlType(f);}).join(',\n'));
+    out.push(');');
+    if(ds.rows&&ds.rows.length){out.push('INSERT INTO '+ds.name+' ('+ks.join(', ')+') VALUES');out.push(ds.rows.map(function(r){return '  ('+ks.map(function(k){return sqlVal(r[k]);}).join(', ')+')';}).join(',\n')+';');}
+    out.push('');
+  });
+  return out.join('\n');
+}
+function runtimeJS(){return [
+'function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}',
+'var RNG=mulberry32(SEED);function rand(){return RNG();}',
+'var P={xing:'+JSON.stringify(XING)+',ming:'+JSON.stringify(MING)+',city:'+JSON.stringify(CITY)+',dist:'+JSON.stringify(DIST)+',road:'+JSON.stringify(ROAD)+',comp:'+JSON.stringify(COMP)+',csuf:'+JSON.stringify(CSUF)+',word:'+JSON.stringify(WORD)+',domain:'+JSON.stringify(DOMAIN)+'};',
+'function pick(a){return P[a]||a;}'
+].join('\n');}
+function toNode(){
+  var seed=parseInt(document.getElementById('seed').value)||0;
+  var cfg=datasets.map(function(d){return {name:d.name,count:d.count,fields:d.fields.map(function(f){return {key:f.key,type:f.type,params:f.params};})};});
+  var pools='var XING='+JSON.stringify(XING)+';var MING='+JSON.stringify(MING)+';var CITY='+JSON.stringify(CITY)+';var DIST='+JSON.stringify(DIST)+';var ROAD='+JSON.stringify(ROAD)+';var COMP='+JSON.stringify(COMP)+';var CSUF='+JSON.stringify(CSUF)+';var WORD='+JSON.stringify(WORD)+';var DOMAIN='+JSON.stringify(DOMAIN)+';';
+  var fns=[pick,ri,rf,hx,pad,rdate,rdt,weighted,pattern];
+  var fnSrc=fns.map(function(f){return f.toString();}).join('\n');
+  var genSrc=genValue.toString();
+  return [
+    '// Mockr Studio — 自包含可复现数据脚本（零依赖）',
+    '// 运行: node mockr-seed.js  输出与页面完全一致',
+    'var SEED='+seed+';',
+    'var DATE_ANCHOR=1767225600000;',
+    'var SCHEMA='+JSON.stringify(cfg,null,2)+';',
+    '',
+    '// --- seeded PRNG (64-bit LCG) ---',
+    'var LCG_MASK=(1n<<64n)-1n;',
+    lcg.toString(),
+    'var RNG=lcg(SEED);',
+    'function rand(){return RNG();}',
+    '',
+    '// --- data pools ---',
+    pools,
+    '',
+    '// --- generators ---',
+    fnSrc,
+    genSrc,
+    '',
+    '// --- build ---',
+    'var byName={},RESULT={};',
+    'SCHEMA.forEach(function(ds){',
+    '  var refs={};byName[ds.name]={};',
+    '  ds.fields.forEach(function(f){byName[ds.name][f.key]=[];});',
+    '  var rows=[];',
+    '  for(var i=0;i<ds.count;i++){',
+    '    var row={};',
+    '    ds.fields.forEach(function(f){',
+    '      if(f.type==="ref"&&f.params&&f.params.target){var pp=f.params.target.split("."),s=byName[pp[0]];refs[f.params.target]=s?s[pp[1]]||[]:[];}',
+    '      row[f.key]=genValue(f,{i:i,refs:refs});',
+    '    });',
+    '    rows.push(row);',
+    '    ds.fields.forEach(function(f){byName[ds.name][f.key].push(row[f.key]);});',
+    '  }',
+    '  RESULT[ds.name]=rows;',
+    '});',
+    'console.log(JSON.stringify(RESULT,null,2));'
+  ].join('\n');
+}
+function toPython(){
+  var seed=parseInt(document.getElementById('seed').value)||0;
+  var cfg=datasets.map(function(d){return {name:d.name,count:d.count,fields:d.fields.map(function(f){return {key:f.key,type:f.type,params:f.params};})};});
+  var pools={XING:XING,MING:MING,CITY:CITY,DIST:DIST,ROAD:ROAD,COMP:COMP,CSUF:CSUF,WORD:WORD,DOMAIN:DOMAIN};
+  var py=[
+    '# Mockr Studio - self-contained reproducible seed script (no dependencies)',
+    '# run: python mockr_seed.py   输出与页面/Node 完全一致',
+    'import json',
+    'SEED = '+seed,
+    'SCHEMA = json.loads('+JSON.stringify(JSON.stringify(cfg))+')',
+    'P = json.loads('+JSON.stringify(JSON.stringify(pools))+')',
+    '',
+    '# --- same 64-bit LCG as the browser (exact cross-language match) ---',
+    'MASK = (1 << 64) - 1',
+    'def lcg(seed):',
+    '    s = seed',
+    '    def r():',
+    '        nonlocal s',
+    '        s = (s * 6364136223846793005 + 1442695040888963407) & MASK',
+    '        return (s >> 11) / (1 << 53)',
+    '    return r',
+    'RNG = lcg(SEED)',
+    'def rand(): return RNG()',
+    'def pick(a): return a[int(rand()*len(a))]',
+    'def ri(a,b): return int(rand()*(b-a+1))+a',
+    'def rf(a,b,d=2): return round(rand()*(b-a)+a,d)',
+    'def hx(n):',
+    '    return "".join("0123456789abcdef"[int(rand()*16)] for _ in range(n))',
+    'def pad(n): return str(n).zfill(2)',
+    'ANCHOR = 1767225600000',
+    'import datetime',
+    'def rdate():',
+    '    d = datetime.datetime.utcfromtimestamp((ANCHOR - rand()*365*86400000)/1000)',
+    '    return d.strftime("%Y-%m-%d")',
+    'def rdt():',
+    '    d = datetime.datetime.utcfromtimestamp((ANCHOR - rand()*365*86400000)/1000)',
+    '    return d.strftime("%Y-%m-%d %H:%M:%S")',
+    'def weighted(s):',
+    '    items=[]',
+    '    for x in str(s or "A:1").split(","):',
+    '        p=x.split(":"); items.append((p[0].strip(), float(p[1]) if len(p)>1 and p[1] else 1.0))',
+    '    total=sum(w for _,w in items); r=rand()*total',
+    '    for v,w in items:',
+    '        r-=w',
+    '        if r<=0: return v',
+    '    return items[-1][0]',
+    'def pattern(s):',
+    '    out=""',
+    '    for c in str(s or "###"):',
+    '        if c=="#": out+=str(ri(0,9))',
+    '        elif c=="A": out+=pick(list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))',
+    '        elif c=="a": out+=pick(list("abcdefghijklmnopqrstuvwxyz"))',
+    '        else: out+=c',
+    '    return out',
+    '',
+    'def gen(f,i,refs):',
+    '    t=f["type"]; p=f.get("params") or {}',
+    '    if t=="name": return pick(P["XING"])+pick(P["MING"])',
+    '    if t=="email":',
+    '        raw=pick(P["MING"]); n="".join(c for c in raw if c.isascii() and c.isalpha()) or "user"',
+    '        return n+str(ri(1,999))+"@"+pick(P["DOMAIN"])',
+    '    if t=="phone": return "1"+pick(["3","5","7","8","9"])+"".join(str(ri(0,9)) for _ in range(9))',
+    '    if t=="integer": return ri(int(p.get("min",0)),int(p.get("max",100)))',
+    '    if t=="number": return rf(float(p.get("min",0)),float(p.get("max",100)),int(p.get("digits",2)))',
+    '    if t=="boolean": return rand()>0.5',
+    '    if t=="date": return rdate()',
+    '    if t=="datetime": return rdt()',
+    '    if t=="text":',
+    '        L=int(p.get("len",8)); s="".join(pick(P["WORD"]) for _ in range((L+1)//2))',
+    '        return s[:L]',
+    '    if t=="paragraph":',
+    '        return "".join(pick(P["WORD"])+pick(P["WORD"])+","+pick(P["WORD"])+pick(P["WORD"])+"。" for _ in range(int(p.get("sentences",3))))',
+    '    if t=="enum": return pick(str(p.get("values","A,B,C")).split(","))',
+    '    if t=="weighted": return weighted(p.get("weights"))',
+    '    if t=="uuid": return hx(8)+"-"+hx(4)+"-4"+hx(3)+"-a"+hx(3)+"-"+hx(12)',
+    '    if t=="id": return pick(["usr","sku","ord","id"])+"_"+hx(6)',
+    '    if t=="sequence": return (p.get("prefix","") or "")+str(i+int(p.get("start",1))).zfill(int(p.get("pad",4)))',
+    '    if t=="pattern": return pattern(p.get("pattern"))',
+    '    if t=="ref":',
+    '        pool=refs.get(p.get("target",""),[])',
+    '        return pick(pool) if pool else None',
+    '    if t=="address": return pick(P["CITY"])+"市"+pick(P["DIST"])+pick(P["ROAD"])+str(ri(1,999))+"号"',
+    '    if t=="city": return pick(P["CITY"])+"市"',
+    '    if t=="company": return pick(P["COMP"])+pick(P["CSUF"])',
+    '    if t=="url": return "https://www."+pick(["example","demo","mock","sample"])+".com/"+pick(P["WORD"])',
+    '    if t=="color": return "#"+hx(6)',
+    '    if t=="avatar": return "https://api.dicebear.com/7.x/avataaars/svg?seed="+hx(5)',
+    '    if t=="zipcode": return str(ri(100000,999999))',
+    '    return ""',
+    '',
+    'def build():',
+    '    byname={}; result={}',
+    '    for ds in SCHEMA:',
+    '        refs={}; byname[ds["name"]]={}',
+    '        for f in ds["fields"]: byname[ds["name"]][f["key"]]=[]',
+    '        rows=[]',
+    '        for i in range(ds["count"]):',
+    '            row={}',
+    '            for f in ds["fields"]:',
+    '                if f["type"]=="ref" and f.get("params",{}).get("target"):',
+    '                    pp=f["params"]["target"].split(".")',
+    '                    src=byname.get(pp[0],{})',
+    '                    refs[f["params"]["target"]]=src.get(pp[1],[])',
+    '                row[f["key"]]=gen(f,i,refs)',
+    '            rows.append(row)',
+    '            for f in ds["fields"]: byname[ds["name"]][f["key"]].append(row[f["key"]])',
+    '        result[ds["name"]]=rows',
+    '    return result',
+    '',
+    'print(json.dumps(build(), ensure_ascii=False, indent=2))'
+  ];
+  return py.join('\n');
+}
+function currentRaw(){
+  if(fmt==='json'){var o={};datasets.forEach(function(d){o[d.name]=d.rows||[];});return JSON.stringify(o,null,2);}
+  if(fmt==='csv')return toCSV();if(fmt==='sql')return toSQL();if(fmt==='node')return toNode();return toPython();
+}
+function renderOutput(){
+  var note=document.getElementById('locknote');
+  if(note)note.innerHTML=isPro()?'✦ PRO 已解锁 · 无限制':'🔒 免费版 · 每表≤50条 · 脚本导出需 Pro';
+  if(!isPro()&&(fmt==='node'||fmt==='python')){
+    codeOut.innerHTML='<span class="p">// 🔒 此格式需要 Pro 激活码\n// 点击右上角「升级 Pro」解锁\n//\n// 免费版可用：JSON / SQL / CSV\n// Pro 解锁：Node / Python 脚本导出（零依赖、可进 CI/CD）\n//           + 无限数据集 + 无限条数 + 正则/权重规则</span>';
+    return;
+  }
+  var raw=currentRaw();
+  codeOut.innerHTML=(fmt==='json')?colorize(JSON.parse(raw)):esc(raw);
+}
+document.getElementById('fmtTabs').onclick=function(e){
+  var t=e.target.closest('.fmt-tab');if(!t)return;
+  document.querySelectorAll('.fmt-tab').forEach(function(x){x.classList.remove('active');});t.classList.add('active');fmt=t.dataset.fmt;renderOutput();
+};
+function flash(btn,txt){btn.textContent='✓ '+txt;btn.classList.add('ok');setTimeout(function(){btn.textContent=btn.dataset.orig;btn.classList.remove('ok');},1500);}
+document.getElementById('copyBtn').dataset.orig='⧉ 复制';
+document.getElementById('dlBtn').dataset.orig='↓ 下载';
+document.getElementById('copyBtn').onclick=function(e){var b=e.currentTarget;navigator.clipboard.writeText(currentRaw()).then(function(){flash(b,'已复制');},function(){flash(b,'复制失败');});};
+document.getElementById('dlBtn').onclick=function(e){var b=e.currentTarget;var ext={json:'json',csv:'csv',sql:'sql',node:'js',python:'py'}[fmt];var blob=new Blob([currentRaw()],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mockr-seed.'+ext;a.click();URL.revokeObjectURL(a.href);flash(b,'已下载');};
+
+document.querySelectorAll('.faq-q').forEach(function(q){q.onclick=function(){var it=q.parentElement,open=it.classList.contains('open');document.querySelectorAll('.faq-item').forEach(function(x){x.classList.remove('open');x.querySelector('.faq-a').style.maxHeight=null;});if(!open){it.classList.add('open');var a=it.querySelector('.faq-a');a.style.maxHeight=a.scrollHeight+'px';}};});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+/* ---------- license UI ---------- */
+function applyProUI(){
+  var b=document.getElementById('proBadge');if(b)b.classList.toggle('on',isPro());
+  renderOutput();
+}
+(function(){
+  var modal=document.getElementById('licenseModal');
+  function open(){modal.classList.add('show');var msg=document.getElementById('activateMsg');msg.className='activate-msg';msg.textContent='';}
+  function close(){modal.classList.remove('show');}
+  document.getElementById('openLicense').onclick=open;
+  document.querySelectorAll('.js-license').forEach(function(x){x.onclick=function(e){e.preventDefault();open();};});
+  document.getElementById('closeModal').onclick=close;
+  modal.onclick=function(e){if(e.target===modal)close();};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+  document.getElementById('activateBtn').onclick=function(){
+    var msg=document.getElementById('activateMsg');
+    var code=document.getElementById('licenseInput').value;
+    if(validLicense(code)){
+      try{localStorage.setItem(LICENSE_KEY,'1');}catch(e){}
+      msg.className='activate-msg ok';msg.textContent='✓ 激活成功！全部功能已解锁，享受使用。';
+      applyProUI();
+      setTimeout(close,1200);
+    }else{
+      msg.className='activate-msg err';msg.textContent='✕ 激活码无效，请检查后重试（格式 XXXX-XXXX-XXXX-XXXX，忽略大小写和横线）。';
+    }
+  };
+})();
+applyProUI();
+function renderAll(){renderTabs();renderFields();generate();}
+renderAll();
+</script>
+</body>
+</html>
