@@ -299,8 +299,9 @@ footer{border-top:1px solid var(--line-soft);padding:32px 0;margin-top:70px}
     <p>按月订阅 ¥10/月，随时可停。付款后把收到的激活码粘贴到下面即可解锁全部功能。</p>
     <span class="lbl">// 第一步 · 付款</span>
     <div class="buy-links">
-      <a href="https://afdian.net/a/mockrstudio" target="_blank" rel="noopener">爱发电 · ¥10/月 →</a>
+      <a href="https://afdian.net/a/mockrstudio" onclick="window.location.href=this.href;return false;">爱发电 · ¥10/月 →</a>
     </div>
+    <p style="font-size:11px;color:var(--ink-faint);margin:-14px 0 20px">点击即跳转到爱发电付款页 · 若被拦截，可右键选「在新标签页中打开」</p>
     <span class="lbl">// 第二步 · 输入激活码</span>
     <div class="code-row">
       <input id="licenseInput" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" />
