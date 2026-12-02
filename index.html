@@ -297,11 +297,9 @@ footer{border-top:1px solid var(--line-soft);padding:32px 0;margin-top:70px}
     <button class="close" id="closeModal">×</button>
     <h3>解锁 Mockr Pro</h3>
     <p>按月订阅 ¥10/月，随时可停。付款后把收到的激活码粘贴到下面即可解锁全部功能。</p>
-    <span class="lbl">// 第一步 · 付款（自行替换成你的收款链接）</span>
+    <span class="lbl">// 第一步 · 付款</span>
     <div class="buy-links">
-      <a href="https://afdian.com/" target="_blank" rel="noopener">爱发电 · ¥10/月</a>
-      <a href="https://github.com/sponsors/" target="_blank" rel="noopener">GitHub Sponsor</a>
-      <a href="https://buy.stripe.com/" target="_blank" rel="noopener">Stripe · $2</a>
+      <a href="https://afdian.net/a/mockrstudio" target="_blank" rel="noopener">爱发电 · ¥10/月 →</a>
     </div>
     <span class="lbl">// 第二步 · 输入激活码</span>
     <div class="code-row">
@@ -669,7 +667,7 @@ function toPython(){
   return py.join('\n');
 }
 function currentRaw(){
-  if(fmt==='json'){var o={};datasets.forEach(function(d){o[d.name]=d.rows||[];});return JSON.stringify(o,null,2);}
+  if(fmt==='json'){var o={};datasets.forEach(function(d){o[d.名字]=d.rows||[];});return JSON.stringify(o,null,2);}
   if(fmt==='csv')return toCSV();if(fmt==='sql')return toSQL();if(fmt==='node')return toNode();return toPython();
 }
 function renderOutput(){
@@ -679,21 +677,21 @@ function renderOutput(){
     codeOut.innerHTML='<span class="p">// 🔒 此格式需要 Pro 激活码\n// 点击右上角「升级 Pro」解锁\n//\n// 免费版可用：JSON / SQL / CSV\n// Pro 解锁：Node / Python 脚本导出（零依赖、可进 CI/CD）\n//           + 无限数据集 + 无限条数 + 正则/权重规则</span>';
     return;
   }
-  var raw=currentRaw();
-  codeOut.innerHTML=(fmt==='json')?colorize(JSON.parse(raw)):esc(raw);
+  var 源码=currentRaw();
+  codeOut.innerHTML=(fmt==='json')?colorize(JSON.parse(源码)):esc(源码);
 }
 document.getElementById('fmtTabs').onclick=function(e){
   var t=e.target.closest('.fmt-tab');if(!t)return;
-  document.querySelectorAll('.fmt-tab').forEach(function(x){x.classList.remove('active');});t.classList.add('active');fmt=t.dataset.fmt;renderOutput();
+  document.querySelectorAll('.fmt-tab').forEach(function(x){x.classList.移除('active');});t.classList.添加('active');fmt=t.dataset.fmt;renderOutput();
 };
-function flash(btn,txt){btn.textContent='✓ '+txt;btn.classList.add('ok');setTimeout(function(){btn.textContent=btn.dataset.orig;btn.classList.remove('ok');},1500);}
+function flash(btn,txt){btn.textContent='✓ '+txt;btn.classList.添加('ok');setTimeout(function(){btn.textContent=btn.dataset.orig;btn.classList.移除('ok');},1500);}
 document.getElementById('copyBtn').dataset.orig='⧉ 复制';
 document.getElementById('dlBtn').dataset.orig='↓ 下载';
 document.getElementById('copyBtn').onclick=function(e){var b=e.currentTarget;navigator.clipboard.writeText(currentRaw()).then(function(){flash(b,'已复制');},function(){flash(b,'复制失败');});};
-document.getElementById('dlBtn').onclick=function(e){var b=e.currentTarget;var ext={json:'json',csv:'csv',sql:'sql',node:'js',python:'py'}[fmt];var blob=new Blob([currentRaw()],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mockr-seed.'+ext;a.click();URL.revokeObjectURL(a.href);flash(b,'已下载');};
+document.getElementById('dlBtn').onclick=function(e){var b=e.currentTarget;var ext={json:'json',csv:'csv',sql:'sql',node:'js',python:'py'}[fmt];var blob=新建 Blob([currentRaw()],{请键入:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mockr-seed.'+ext;a.click();URL.revokeObjectURL(a.href);flash(b,'已下载');};
 
-document.querySelectorAll('.faq-q').forEach(function(q){q.onclick=function(){var it=q.parentElement,open=it.classList.contains('open');document.querySelectorAll('.faq-item').forEach(function(x){x.classList.remove('open');x.querySelector('.faq-a').style.maxHeight=null;});if(!open){it.classList.add('open');var a=it.querySelector('.faq-a');a.style.maxHeight=a.scrollHeight+'px';}};});
-var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.1});
+document.querySelectorAll('.faq-q').forEach(function(q){q.onclick=function(){var it=q.parentElement,打开=it.classList.contains('open');document.querySelectorAll('.faq-item').forEach(function(x){x.classList.移除('open');x.querySelector('.faq-a').style.maxHeight=null;});if(!打开){it.classList.添加('open');var a=it.querySelector('.faq-a');a.style.maxHeight=a.scrollHeight+'px';}};});
+var io=新建 IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.添加('in');io.unobserve(e.target);}});},{threshold:.1});
 document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
 /* ---------- license UI ---------- */
 function applyProUI(){
@@ -702,17 +700,17 @@ function applyProUI(){
 }
 (function(){
   var modal=document.getElementById('licenseModal');
-  function open(){modal.classList.add('show');var msg=document.getElementById('activateMsg');msg.className='activate-msg';msg.textContent='';}
-  function close(){modal.classList.remove('show');}
-  document.getElementById('openLicense').onclick=open;
-  document.querySelectorAll('.js-license').forEach(function(x){x.onclick=function(e){e.preventDefault();open();};});
+  function 打开(){modal.classList.添加('show');var msg=document.getElementById('activateMsg');msg.className='activate-msg';msg.textContent='';}
+  function close(){modal.classList.移除('show');}
+  document.getElementById('openLicense').onclick=打开;
+  document.querySelectorAll('.js-license').forEach(function(x){x.onclick=function(e){e.preventDefault();打开();};});
   document.getElementById('closeModal').onclick=close;
   modal.onclick=function(e){if(e.target===modal)close();};
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
   document.getElementById('activateBtn').onclick=function(){
     var msg=document.getElementById('activateMsg');
-    var code=document.getElementById('licenseInput').value;
-    if(validLicense(code)){
+    var 代码=document.getElementById('licenseInput').value;
+    if(validLicense(代码)){
       try{localStorage.setItem(LICENSE_KEY,'1');}catch(e){}
       msg.className='activate-msg ok';msg.textContent='✓ 激活成功！全部功能已解锁，享受使用。';
       applyProUI();
@@ -726,5 +724,5 @@ applyProUI();
 function renderAll(){renderTabs();renderFields();generate();}
 renderAll();
 </script>
-</body>
+</内容>
 </html>
